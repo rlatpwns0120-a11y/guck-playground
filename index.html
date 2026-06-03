@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>국악 수업 — 우리 소리를 느껴봐요</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --red:    #C0392B;
+      --gold:   #C9973A;
+      --ink:    #1A1209;
+      --paper:  #F5EDD8;
+      --muted:  #8B7355;
+      --accent: #4A7C59;
+      --light:  #FBF5E6;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Sans KR', sans-serif; background: var(--light); color: var(--ink); overflow-x: hidden; }
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: -1;
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(192,57,43,0.06) 0%, transparent 40%),
+        radial-gradient(circle at 85% 75%, rgba(74,124,89,0.06) 0%, transparent 40%),
+        url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23C9973A' fill-opacity='0.06'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    header {
+      position: relative;
+      padding: 4rem 2rem 3rem;
+      text-align: center;
+      border-bottom: 3px double var(--gold);
+    }
+    header::after {
+      content: '♩ ♪ ♫ ♬';
+      position: absolute; bottom: -1.4rem; left: 50%;
+      transform: translateX(-50%);
+      background: var(--light); padding: 0 1.2rem;
+      font-size: 1.1rem; color: var(--gold); letter-spacing: 0.4em;
+    }
+    .badge {
+      display: inline-block; background: var(--red); color: #fff;
+      font-size: 0.75rem; letter-spacing: 0.15em; padding: 0.25rem 0.9rem;
+      border-radius: 2px; margin-bottom: 1rem; font-weight: 500;
+    }
+    h1 { font-family: 'Nanum Myeongjo', serif; font-size: clamp(2rem, 6vw, 3.8rem); font-weight: 800; line-height: 1.2; color: var(--ink); letter-spacing: -0.01em; }
+    h1 span { color: var(--red); }
+    header p { margin-top: 1rem; color: var(--muted); font-size: 1rem; font-weight: 300; letter-spacing: 0.05em; }
+    main { max-width: 960px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+    .section-title {
+      font-family: 'Nanum Myeongjo', serif; font-size: 1.5rem; font-weight: 700;
+      color: var(--ink); margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem;
+    }
+    .section-title::before {
+      content: ''; display: inline-block; width: 6px; height: 1.6rem;
+      background: var(--red); border-radius: 2px;
+    }
+    .instrument-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1.25rem; margin-bottom: 3.5rem;
+    }
+    .card {
+      background: var(--paper); border: 1.5px solid rgba(201,151,58,0.3);
+      border-radius: 4px; padding: 1.5rem 1.25rem 1.25rem;
+      cursor: pointer; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+      position: relative; overflow: hidden;
+    }
+    .card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: var(--gold); transform: scaleX(0); transform-origin: left; transition: transform 0.25s;
+    }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(26,18,9,0.1); border-color: var(--gold); }
+    .card:hover::before { transform: scaleX(1); }
+    .card-icon { font-size: 2.4rem; margin-bottom: 0.75rem; display: block; }
+    .card-name { font-family: 'Nanum Myeongjo', serif; font-size: 1.15rem; font-weight: 700; color: var(--ink); margin-bottom: 0.35rem; }
+    .card-type { font-size: 0.72rem; letter-spacing: 0.12em; color: var(--red); font-weight: 500; text-transform: uppercase; margin-bottom: 0.6rem; }
+    .card-desc { font-size: 0.83rem; color: var(--muted); line-height: 1.6; }
+
+    /* ── 모달 ── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(26,18,9,0.55);
+      backdrop-filter: blur(4px); z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+      padding: 1.5rem; opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--light); border: 2px solid var(--gold); border-radius: 6px;
+      max-width: 560px; width: 100%; padding: 2.2rem 2rem 1.8rem;
+      position: relative; transform: translateY(20px); transition: transform 0.25s;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal-close {
+      position: absolute; top: 1rem; right: 1.2rem;
+      background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--muted);
+    }
+    .modal-close:hover { color: var(--red); }
+    .modal-icon { font-size: 2.6rem; margin-bottom: 0.5rem; }
+    .modal h2 { font-family: 'Nanum Myeongjo', serif; font-size: 1.7rem; font-weight: 800; color: var(--ink); margin-bottom: 0.25rem; }
+    .modal-cat { font-size: 0.75rem; letter-spacing: 0.15em; color: var(--red); font-weight: 500; text-transform: uppercase; margin-bottom: 0.9rem; }
+    .modal-body { font-size: 0.88rem; color: #3d2e1c; line-height: 1.8; margin-bottom: 1.2rem; }
+    .modal-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
+    .tag {
+      background: rgba(201,151,58,0.15); border: 1px solid rgba(201,151,58,0.4);
+      color: var(--muted); font-size: 0.75rem; padding: 0.2rem 0.65rem;
+      border-radius: 2px; letter-spacing: 0.05em;
+    }
+
+    /* ── 연주 패널 ── */
+    .play-panel {
+      background: rgba(26,18,9,0.04);
+      border: 1.5px solid rgba(201,151,58,0.25);
+      border-radius: 6px;
+      padding: 1.25rem 1rem 1rem;
+    }
+    .play-label {
+      font-size: 0.72rem; letter-spacing: 0.15em; color: var(--muted);
+      font-weight: 500; text-transform: uppercase; margin-bottom: 1rem;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .play-label::before { content: '▶'; font-size: 0.6rem; color: var(--red); }
+
+    /* 타악기 패드 */
+    .drum-pads { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .drum-pad {
+      flex: 1; min-width: 80px;
+      background: var(--paper); border: 2px solid rgba(201,151,58,0.4);
+      border-radius: 50%; aspect-ratio: 1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 1.5rem; transition: transform 0.08s, background 0.08s, box-shadow 0.08s;
+      user-select: none;
+    }
+    .drum-pad span { font-size: 0.7rem; color: var(--muted); font-weight: 500; margin-top: 0.2rem; letter-spacing: 0.05em; }
+    .drum-pad:active, .drum-pad.hit {
+      transform: scale(0.9);
+      background: rgba(192,57,43,0.15);
+      box-shadow: 0 0 0 4px rgba(192,57,43,0.2);
+    }
+
+    /* 현악기 줄 */
+    .string-board {
+      display: flex; flex-direction: column; gap: 0.55rem;
+    }
+    .string-row {
+      display: flex; align-items: center; gap: 0.6rem;
+    }
+    .string-label {
+      width: 2rem; font-family: 'Nanum Myeongjo', serif;
+      font-size: 0.8rem; color: var(--muted); text-align: right; flex-shrink: 0;
+    }
+    .string-btn {
+      flex: 1; height: 36px;
+      background: linear-gradient(180deg, rgba(201,151,58,0.25) 0%, rgba(201,151,58,0.08) 100%);
+      border: none; border-top: 1.5px solid rgba(201,151,58,0.7); border-bottom: 1.5px solid rgba(201,151,58,0.3);
+      border-radius: 2px; cursor: pointer; position: relative; overflow: hidden;
+      transition: background 0.1s;
+    }
+    .string-btn::after {
+      content: ''; position: absolute; left: 50%; top: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      width: 60px; height: 60px; border-radius: 50%;
+      background: rgba(201,151,58,0.4); pointer-events: none;
+      transition: transform 0.3s, opacity 0.3s; opacity: 0;
+    }
+    .string-btn.pluck::after { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+    .string-note {
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      font-size: 0.68rem; color: var(--muted); pointer-events: none;
+    }
+
+    /* 관악기 음계 */
+    .wind-keys { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .wind-key {
+      flex: 1; min-width: 44px;
+      background: var(--paper); border: 1.5px solid rgba(201,151,58,0.4);
+      border-radius: 4px; padding: 0.55rem 0.25rem;
+      cursor: pointer; text-align: center;
+      font-family: 'Nanum Myeongjo', serif; font-size: 0.9rem; font-weight: 700;
+      color: var(--ink); transition: transform 0.08s, background 0.1s;
+      user-select: none;
+    }
+    .wind-key .solmiz { font-size: 0.62rem; color: var(--muted); font-family: 'Noto Sans KR', sans-serif; display: block; margin-top: 0.15rem; }
+    .wind-key:active, .wind-key.press { transform: scale(0.93); background: rgba(74,124,89,0.2); }
+
+    /* 편종 bell 패드 */
+    .bell-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+    .bell-btn {
+      background: radial-gradient(circle at 50% 30%, rgba(201,151,58,0.4), rgba(201,151,58,0.1));
+      border: 2px solid rgba(201,151,58,0.5); border-radius: 4px 4px 8px 8px;
+      padding: 0.7rem 0.3rem; cursor: pointer; text-align: center;
+      font-family: 'Nanum Myeongjo', serif; font-size: 0.85rem; font-weight: 700;
+      color: var(--ink); transition: transform 0.08s, box-shadow 0.15s;
+      user-select: none;
+    }
+    .bell-btn .note-small { font-size: 0.62rem; color: var(--muted); font-family: 'Noto Sans KR', sans-serif; display: block; margin-top: 0.2rem; }
+    .bell-btn:active, .bell-btn.ring { transform: scale(0.93); box-shadow: 0 0 12px rgba(201,151,58,0.5); }
+
+    /* 해금 슬라이더 */
+    .haegeum-wrap { display: flex; flex-direction: column; gap: 0.9rem; }
+    .haegeum-strings { display: flex; gap: 1rem; }
+    .haegeum-string { flex: 1; }
+    .haegeum-string label {
+      font-size: 0.72rem; letter-spacing: 0.1em; color: var(--muted);
+      text-transform: uppercase; display: block; margin-bottom: 0.4rem; text-align: center;
+    }
+    input[type=range].haegeum-slide {
+      -webkit-appearance: none; width: 100%; height: 6px;
+      background: linear-gradient(90deg, var(--gold), rgba(201,151,58,0.25));
+      border-radius: 3px; outline: none; cursor: pointer;
+    }
+    input[type=range].haegeum-slide::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
+      background: var(--red); border: 2px solid var(--light);
+      box-shadow: 0 2px 6px rgba(192,57,43,0.4);
+    }
+    .haegeum-keys { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .haegeum-key {
+      flex: 1; min-width: 38px;
+      background: var(--paper); border: 1.5px solid rgba(139,115,85,0.3);
+      border-radius: 3px; padding: 0.5rem 0.2rem; cursor: pointer;
+      text-align: center; font-family: 'Nanum Myeongjo', serif; font-size: 0.85rem;
+      color: var(--ink); transition: transform 0.08s, background 0.1s; user-select: none;
+    }
+    .haegeum-key:active, .haegeum-key.press { transform: scale(0.92); background: rgba(192,57,43,0.15); }
+
+    /* 시각 피드백 파형 */
+    .wave-canvas { width: 100%; height: 36px; margin-top: 0.8rem; opacity: 0.6; border-radius: 3px; }
+
+    /* ── 퀴즈 ── */
+    .quiz-box {
+      background: var(--paper); border: 1.5px solid rgba(201,151,58,0.35);
+      border-radius: 4px; padding: 2rem; margin-bottom: 3.5rem;
+    }
+    .quiz-question { font-family: 'Nanum Myeongjo', serif; font-size: 1.2rem; font-weight: 700; color: var(--ink); margin-bottom: 1.25rem; line-height: 1.6; }
+    .quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.25rem; }
+    .quiz-btn {
+      background: var(--light); border: 1.5px solid rgba(139,115,85,0.3);
+      border-radius: 4px; padding: 0.8rem 1rem;
+      font-family: 'Noto Sans KR', sans-serif; font-size: 0.88rem;
+      cursor: pointer; color: var(--ink); text-align: left;
+      transition: background 0.15s, border-color 0.15s; line-height: 1.5;
+    }
+    .quiz-btn:hover { background: rgba(201,151,58,0.1); border-color: var(--gold); }
+    .quiz-btn.correct { background: rgba(74,124,89,0.15); border-color: var(--accent); color: var(--accent); font-weight: 500; }
+    .quiz-btn.wrong { background: rgba(192,57,43,0.1); border-color: var(--red); color: var(--red); }
+    .quiz-btn:disabled { cursor: default; }
+    .quiz-feedback { font-size: 0.9rem; min-height: 1.4rem; font-weight: 500; color: var(--accent); }
+    .quiz-feedback.wrong { color: var(--red); }
+    .quiz-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem; }
+    .btn-next {
+      background: var(--red); color: #fff; border: none; border-radius: 3px;
+      padding: 0.6rem 1.4rem; font-family: 'Noto Sans KR', sans-serif;
+      font-size: 0.88rem; cursor: pointer; letter-spacing: 0.05em; font-weight: 500; transition: background 0.15s;
+    }
+    .btn-next:hover { background: #a93226; }
+    .btn-next:disabled { background: var(--muted); cursor: default; }
+    .quiz-progress { font-size: 0.8rem; color: var(--muted); letter-spacing: 0.05em; }
+
+    /* ── 용어 표 ── */
+    .terms-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .terms-table th {
+      background: rgba(192,57,43,0.08); color: var(--red); font-weight: 500;
+      letter-spacing: 0.08em; padding: 0.7rem 1rem; text-align: left;
+      font-size: 0.78rem; text-transform: uppercase;
+    }
+    .terms-table td { padding: 0.75rem 1rem; border-bottom: 1px solid rgba(201,151,58,0.2); color: #3d2e1c; line-height: 1.5; }
+    .terms-table tr:last-child td { border-bottom: none; }
+    .terms-table tr:hover td { background: rgba(201,151,58,0.06); }
+    .terms-table .term-kor { font-family: 'Nanum Myeongjo', serif; font-weight: 700; font-size: 1rem; color: var(--ink); }
+
+    footer { text-align: center; padding: 2rem 1.5rem; border-top: 1px solid rgba(201,151,58,0.25); font-size: 0.78rem; color: var(--muted); letter-spacing: 0.05em; }
+    @media (max-width: 480px) {
+      .quiz-options { grid-template-columns: 1fr; }
+      .instrument-grid { grid-template-columns: 1fr 1fr; }
+      .bell-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge">초등 국악 수업</div>
+  <h1>우리 <span>소리</span>를 느껴봐요</h1>
+  <p>전통 악기와 장단, 국악의 세계로 떠나는 여행</p>
+</header>
+
+<main>
+  <h2 class="section-title">전통 악기 알아보기 &amp; 연주해보기</h2>
+  <div class="instrument-grid" id="instrumentGrid"></div>
+
+  <h2 class="section-title">국악 OX 퀴즈</h2>
+  <div class="quiz-box">
+    <div class="quiz-question" id="quizQ"></div>
+    <div class="quiz-options" id="quizOptions"></div>
+    <div class="quiz-feedback" id="quizFeedback"></div>
+    <div class="quiz-nav">
+      <span class="quiz-progress" id="quizProgress"></span>
+      <button class="btn-next" id="btnNext" disabled>다음 문제 →</button>
+    </div>
+  </div>
+
+  <h2 class="section-title">꼭 알아야 할 국악 용어</h2>
+  <table class="terms-table">
+    <thead><tr><th>용어</th><th>의미</th><th>예시</th></tr></thead>
+    <tbody id="termsBody"></tbody>
+  </table>
+</main>
+
+<!-- 악기 모달 -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="modal-close" id="modalClose">✕</button>
+    <div class="modal-icon" id="mIcon"></div>
+    <h2 id="mName"></h2>
+    <div class="modal-cat" id="mCat"></div>
+    <p class="modal-body" id="mBody"></p>
+    <div class="modal-tags" id="mTags"></div>
+    <div id="mPlayPanel"></div>
+  </div>
+</div>
+
+<footer>국악 수업 학습 자료 · 초등학교 음악 교육</footer>
+
+<script>
+/* ═══════════════════════════════
+   WEB AUDIO ENGINE
+═══════════════════════════════ */
+let audioCtx = null;
+function getCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+// 현악기 (가야금/거문고): Karplus-Strong 알고리즘 느낌
+function playString(freq, decay = 3.5, brightness = 0.7) {
+  const ctx = getCtx();
+  const bufLen = Math.floor(ctx.sampleRate / freq);
+  const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = freq * (1 + brightness * 6);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.55, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + decay);
+
+  const reverb = createReverb(ctx, 0.4);
+
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(reverb);
+  reverb.connect(ctx.destination);
+  gain.connect(ctx.destination);
+  src.start();
+  src.stop(ctx.currentTime + decay);
+}
+
+// 타악기 (장구 궁편): 낮고 울리는 북소리
+function playDrum(type) {
+  const ctx = getCtx();
+  const now = ctx.currentTime;
+
+  if (type === 'gung') {
+    // 궁 — 낮고 둥글게
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(90, now);
+    osc.frequency.exponentialRampToValueAtTime(45, now + 0.18);
+    gain.gain.setValueAtTime(1.0, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+    // 잡음 레이어
+    const noise = ctx.createBufferSource();
+    const nbuf = ctx.createBuffer(1, ctx.sampleRate * 0.1, ctx.sampleRate);
+    const nd = nbuf.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * 0.3;
+    noise.buffer = nbuf;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.4, now);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    noise.connect(ng); ng.connect(ctx.destination);
+    noise.start(now);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.6);
+  } else if (type === 'chae') {
+    // 채 — 짧고 높은 타격
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(320, now);
+    osc.frequency.exponentialRampToValueAtTime(160, now + 0.07);
+    gain.gain.setValueAtTime(0.7, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    const noise = ctx.createBufferSource();
+    const nbuf = ctx.createBuffer(1, ctx.sampleRate * 0.05, ctx.sampleRate);
+    const nd = nbuf.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1);
+    noise.buffer = nbuf;
+    const nf = ctx.createBiquadFilter(); nf.type = 'highpass'; nf.frequency.value = 800;
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(0.5, now); ng.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    noise.connect(nf); nf.connect(ng); ng.connect(ctx.destination);
+    noise.start(now);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.2);
+  } else if (type === 'buk') {
+    // 북채 — 묵직한 타격
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(65, now);
+    osc.frequency.exponentialRampToValueAtTime(35, now + 0.25);
+    gain.gain.setValueAtTime(1.1, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.75);
+  } else if (type === 'jing') {
+    // 징 — 길게 울리는 쇳소리
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(220, now);
+    gain.gain.setValueAtTime(0.6, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 3.0);
+    const osc2 = ctx.createOscillator();
+    const g2 = ctx.createGain();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(330, now);
+    g2.gain.setValueAtTime(0.2, now);
+    g2.gain.exponentialRampToValueAtTime(0.001, now + 2.0);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc2.connect(g2); g2.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 3.1);
+    osc2.start(now); osc2.stop(now + 2.1);
+  }
+}
+
+// 관악기 (대금/소금): 플루트형 합성
+function playWind(freq, isSogeum = false) {
+  const ctx = getCtx();
+  const now = ctx.currentTime;
+  const dur = 1.2;
+
+  // 기본 사인파
+  const osc = ctx.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.value = freq;
+
+  // 숨소리 노이즈
+  const noise = ctx.createBufferSource();
+  const nbuf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+  const nd = nbuf.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * 0.08;
+  noise.buffer = nbuf;
+
+  const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = freq * 1.5; nf.Q.value = 0.8;
+
+  // 하모닉 오버톤
+  const osc2 = ctx.createOscillator();
+  osc2.type = 'sine';
+  osc2.frequency.value = freq * 2;
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(0.45, now + 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+  const g2 = ctx.createGain(); g2.gain.value = 0.1;
+  const ng = ctx.createGain(); ng.gain.value = 0.5;
+
+  osc.connect(gain); osc2.connect(g2); g2.connect(gain);
+  noise.connect(nf); nf.connect(ng); ng.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now); osc.stop(now + dur);
+  osc2.start(now); osc2.stop(now + dur);
+  noise.start(now);
+}
+
+// 해금: 바이올린형 합성
+function playHaegeum(freq) {
+  const ctx = getCtx();
+  const now = ctx.currentTime;
+  const dur = 1.5;
+
+  const osc = ctx.createOscillator();
+  osc.type = 'sawtooth';
+  osc.frequency.value = freq;
+
+  // 비브라토
+  const vibLfo = ctx.createOscillator();
+  vibLfo.frequency.value = 5.5;
+  const vibDepth = ctx.createGain(); vibDepth.gain.value = freq * 0.015;
+  vibLfo.connect(vibDepth); vibDepth.connect(osc.frequency);
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = freq * 3;
+  filter.Q.value = 1.5;
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(0.35, now + 0.06);
+  gain.gain.setValueAtTime(0.32, now + dur - 0.1);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+  osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+  osc.start(now); osc.stop(now + dur);
+  vibLfo.start(now); vibLfo.stop(now + dur);
+}
+
+// 편종: 벨/메탈로폰형 합성
+function playBell(freq) {
+  const ctx = getCtx();
+  const now = ctx.currentTime;
+  const partials = [1, 2.756, 5.404, 8.933, 13.34];
+  const amps    = [1, 0.5,   0.25,  0.12,  0.06];
+  partials.forEach((p, i) => {
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freq * p;
+    const g = ctx.createGain();
+    const decay = 2.0 / (1 + i * 0.5);
+    g.gain.setValueAtTime(amps[i] * 0.4, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + decay);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(now); osc.stop(now + decay);
+  });
+}
+
+// 간단 리버브
+function createReverb(ctx, mix = 0.3) {
+  const convolver = ctx.createConvolver();
+  const len = ctx.sampleRate * 1.5;
+  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+  }
+  convolver.buffer = buf;
+  const wet = ctx.createGain(); wet.gain.value = mix;
+  convolver.connect(wet);
+  return wet;
+}
+
+/* ═══════════════════════════════
+   PENTATONIC SCALES
+   (국악 5음계 기준 — 황/태/중/임/남)
+═══════════════════════════════ */
+const PENTA = {
+  gagayum:  [{ n:'황', f:261.6 },{ n:'태', f:293.7 },{ n:'중', f:329.6 },{ n:'임', f:392.0 },{ n:'남', f:440.0 },{ n:'황²', f:523.3 }],
+  geomun:   [{ n:'황', f:130.8 },{ n:'태', f:146.8 },{ n:'중', f:164.8 },{ n:'임', f:196.0 },{ n:'남', f:220.0 },{ n:'황²', f:261.6 }],
+  daegeum:  [{ n:'황', f:261.6 },{ n:'태', f:293.7 },{ n:'중', f:329.6 },{ n:'임', f:392.0 },{ n:'남', f:440.0 },{ n:'황²', f:523.3 },{ n:'태²', f:587.3 }],
+  sogeum:   [{ n:'황', f:523.3 },{ n:'태', f:587.3 },{ n:'중', f:659.3 },{ n:'임', f:784.0 },{ n:'남', f:880.0 },{ n:'황³', f:1046.5 }],
+  haegeum:  [{ n:'황', f:293.7 },{ n:'태', f:329.6 },{ n:'중', f:392.0 },{ n:'임', f:440.0 },{ n:'남', f:523.3 },{ n:'황²', f:587.3 }],
+  pyeonjong:[{ n:'황', f:261.6 },{ n:'태', f:293.7 },{ n:'중', f:329.6 },{ n:'임', f:349.2 },{ n:'남', f:392.0 },{ n:'무', f:440.0 },{ n:'응', f:493.9 },{ n:'황²', f:523.3 }],
+};
+
+/* ═══════════════════════════════
+   BUILD PLAY PANELS
+═══════════════════════════════ */
+function flashEl(el, cls) {
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), 180);
+}
+
+function buildDrumPad(container, pads) {
+  container.innerHTML = `<div class="play-label">직접 연주해보기</div><div class="drum-pads"></div>`;
+  const wrap = container.querySelector('.drum-pads');
+  pads.forEach(p => {
+    const btn = document.createElement('div');
+    btn.className = 'drum-pad';
+    btn.innerHTML = `${p.icon}<span>${p.label}</span>`;
+    btn.addEventListener('pointerdown', () => { playDrum(p.type); flashEl(btn, 'hit'); });
+    wrap.appendChild(btn);
+  });
+}
+
+function buildStringBoard(container, scale, playFn) {
+  container.innerHTML = `<div class="play-label">줄을 눌러 연주해보기</div><div class="string-board"></div>`;
+  const board = container.querySelector('.string-board');
+  scale.forEach(note => {
+    const row = document.createElement('div');
+    row.className = 'string-row';
+    row.innerHTML = `<span class="string-label">${note.n}</span>`;
+    const btn = document.createElement('button');
+    btn.className = 'string-btn';
+    btn.innerHTML = `<span class="string-note">${Math.round(note.f)} Hz</span>`;
+    btn.addEventListener('pointerdown', () => { playFn(note.f); flashEl(btn, 'pluck'); });
+    row.appendChild(btn);
+    board.appendChild(row);
+  });
+}
+
+function buildWindKeys(container, scale, isSogeum) {
+  container.innerHTML = `<div class="play-label">지공을 눌러 연주해보기</div><div class="wind-keys"></div>`;
+  const wrap = container.querySelector('.wind-keys');
+  scale.forEach(note => {
+    const btn = document.createElement('div');
+    btn.className = 'wind-key';
+    btn.innerHTML = `${note.n}<span class="solmiz">${Math.round(note.f)}Hz</span>`;
+    btn.addEventListener('pointerdown', () => { playWind(note.f, isSogeum); flashEl(btn, 'press'); });
+    wrap.appendChild(btn);
+  });
+}
+
+function buildBellGrid(container, scale) {
+  container.innerHTML = `<div class="play-label">종을 두드려 연주해보기</div><div class="bell-grid"></div>`;
+  const grid = container.querySelector('.bell-grid');
+  scale.forEach(note => {
+    const btn = document.createElement('div');
+    btn.className = 'bell-btn';
+    btn.innerHTML = `🔔<br>${note.n}<span class="note-small">${Math.round(note.f)}Hz</span>`;
+    btn.addEventListener('pointerdown', () => { playBell(note.f); flashEl(btn, 'ring'); });
+    grid.appendChild(btn);
+  });
+}
+
+function buildHaegeumPanel(container, scale) {
+  container.innerHTML = `
+    <div class="play-label">활로 켜서 연주해보기</div>
+    <div class="haegeum-wrap">
+      <div class="haegeum-keys"></div>
+    </div>`;
+  const wrap = container.querySelector('.haegeum-keys');
+  scale.forEach(note => {
+    const btn = document.createElement('div');
+    btn.className = 'haegeum-key';
+    btn.textContent = note.n;
+    btn.addEventListener('pointerdown', () => { playHaegeum(note.f); flashEl(btn, 'press'); });
+    wrap.appendChild(btn);
+  });
+}
+
+/* ═══════════════════════════════
+   INSTRUMENT DATA
+═══════════════════════════════ */
+const instruments = [
+  {
+    icon:'🥁', name:'장구', cat:'타악기',
+    desc:'허리가 잘록한 양면 북. 채와 손으로 두드립니다.',
+    detail:'장구는 왼손으로 궁편(가죽이 두꺼운 쪽)을 치고, 오른손 채로 채편을 칩니다. 풍물, 민속악, 정간보 학습에서 가장 기본이 되는 타악기입니다.',
+    tags:['타악기','풍물','장단'],
+    buildPlay(el) {
+      buildDrumPad(el, [
+        { icon:'👋', label:'궁 (왼손)', type:'gung' },
+        { icon:'🥢', label:'채 (오른손)', type:'chae' },
+      ]);
+    }
+  },
+  {
+    icon:'🎵', name:'가야금', cat:'현악기',
+    desc:'12줄 현악기. 손가락으로 퉁겨서 연주합니다.',
+    detail:'가야금은 가야의 가실왕이 만들었다고 전해지는 대표 현악기입니다. 12개의 줄을 손가락으로 퉁기거나 뜯어서 소리를 냅니다.',
+    tags:['현악기','12줄','정악/산조'],
+    buildPlay(el) { buildStringBoard(el, PENTA.gagayum, f => playString(f, 3.5, 0.6)); }
+  },
+  {
+    icon:'🎶', name:'거문고', cat:'현악기',
+    desc:'6줄 현악기. 술대로 줄을 뜯거나 긁어 연주합니다.',
+    detail:'거문고는 고구려에서 유래한 현악기로 6줄입니다. 술대(나무 막대)로 줄을 치거나 뜯어 연주합니다. 음색이 웅장하고 묵직합니다.',
+    tags:['현악기','6줄','술대'],
+    buildPlay(el) { buildStringBoard(el, PENTA.geomun, f => playString(f, 4.5, 0.2)); }
+  },
+  {
+    icon:'🎺', name:'대금', cat:'관악기',
+    desc:'대나무로 만든 가로 피리. 맑고 깊은 소리.',
+    detail:'대금은 대나무를 가로로 잡고 부는 관악기입니다. 갈대 속껍질 청이 붙어 독특한 음색을 만들어냅니다.',
+    tags:['관악기','대나무','가로 피리'],
+    buildPlay(el) { buildWindKeys(el, PENTA.daegeum, false); }
+  },
+  {
+    icon:'🪘', name:'북', cat:'타악기',
+    desc:'양면을 두드리는 원통형 타악기.',
+    detail:'북은 나무 원통 양쪽에 가죽을 댄 타악기입니다. 풍물놀이, 판소리 반주, 궁중음악 등에서 쓰입니다.',
+    tags:['타악기','풍물','판소리'],
+    buildPlay(el) {
+      buildDrumPad(el, [
+        { icon:'🥁', label:'북채', type:'buk' },
+        { icon:'🔔', label:'징', type:'jing' },
+      ]);
+    }
+  },
+  {
+    icon:'🎙️', name:'해금', cat:'현악기',
+    desc:'두 줄 찰현악기. 활로 줄을 켜서 연주합니다.',
+    detail:'해금은 두 줄 사이에 말총 활을 끼워 켜는 찰현악기입니다. 구슬프고 애절한 음색이 특징입니다.',
+    tags:['현악기','찰현','활'],
+    buildPlay(el) { buildHaegeumPanel(el, PENTA.haegeum); }
+  },
+  {
+    icon:'🔔', name:'편종', cat:'타악기',
+    desc:'청동 종을 매달아 두드리는 궁중 악기.',
+    detail:'편종은 크기가 다른 16개의 청동 종을 2단 틀에 매달아 나무 망치로 두드립니다. 종묘제례악 등 정악에서 사용됩니다.',
+    tags:['타악기','궁중악기','편종편경'],
+    buildPlay(el) { buildBellGrid(el, PENTA.pyeonjong); }
+  },
+  {
+    icon:'🎏', name:'소금', cat:'관악기',
+    desc:'대금보다 작은 가로 피리. 높고 청아한 소리.',
+    detail:'소금은 대금과 같은 구조이지만 더 작고 음역이 높습니다. 맑고 청아한 소리가 특징이며 정악에서 쓰입니다.',
+    tags:['관악기','대나무','정악'],
+    buildPlay(el) { buildWindKeys(el, PENTA.sogeum, true); }
+  },
+];
+
+/* ═══════════════════════════════
+   카드 렌더링
+═══════════════════════════════ */
+const grid = document.getElementById('instrumentGrid');
+instruments.forEach((inst, i) => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <span class="card-icon">${inst.icon}</span>
+    <div class="card-type">${inst.cat}</div>
+    <div class="card-name">${inst.name}</div>
+    <div class="card-desc">${inst.desc}</div>
+  `;
+  card.addEventListener('click', () => openModal(inst));
+  grid.appendChild(card);
+});
+
+/* ═══════════════════════════════
+   모달
+═══════════════════════════════ */
+const overlay = document.getElementById('modalOverlay');
+function openModal(inst) {
+  document.getElementById('mIcon').textContent = inst.icon;
+  document.getElementById('mName').textContent = inst.name;
+  document.getElementById('mCat').textContent = inst.cat;
+  document.getElementById('mBody').textContent = inst.detail;
+  document.getElementById('mTags').innerHTML = inst.tags.map(t => `<span class="tag">${t}</span>`).join('');
+  const panel = document.getElementById('mPlayPanel');
+  panel.innerHTML = '';
+  const playDiv = document.createElement('div');
+  playDiv.className = 'play-panel';
+  inst.buildPlay(playDiv);
+  panel.appendChild(playDiv);
+  overlay.classList.add('open');
+}
+document.getElementById('modalClose').addEventListener('click', () => overlay.classList.remove('open'));
+overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('open'); });
+
+/* ═══════════════════════════════
+   퀴즈
+═══════════════════════════════ */
+const quizzes = [
+  { q:'장구는 양쪽 면을 채와 손으로 쳐서 소리를 냅니다.', options:['⭕ 맞아요','❌ 틀려요'], answer:0, exp:'맞아요! 왼손으로 궁편, 오른손 채로 채편을 칩니다.' },
+  { q:'가야금은 몇 줄로 이루어져 있나요?', options:['6줄','8줄','12줄','16줄'], answer:2, exp:'정답! 가야금은 12줄입니다.' },
+  { q:'해금은 활로 줄을 켜는 찰현악기입니다.', options:['⭕ 맞아요','❌ 틀려요'], answer:0, exp:'맞아요! 말총 활을 두 줄 사이에 끼워 켭니다.' },
+  { q:'편종은 나무로 만든 악기입니다.', options:['⭕ 맞아요','❌ 틀려요'], answer:1, exp:'틀렸어요! 편종은 청동(쇠)으로 만든 종입니다.' },
+  { q:'대금에서 청이 하는 역할은?', options:['음 높이를 올린다','독특한 음색을 만든다','줄을 팽팽하게 한다','박자를 맞춘다'], answer:1, exp:'정답! 갈대 속껍질인 청이 대금 특유의 음색을 만듭니다.' },
+  { q:'거문고는 12줄 현악기입니다.', options:['⭕ 맞아요','❌ 틀려요'], answer:1, exp:'틀렸어요! 거문고는 6줄 현악기입니다.' },
+];
+let qIdx = 0, answered = false;
+function renderQuiz() {
+  const q = quizzes[qIdx]; answered = false;
+  document.getElementById('quizQ').textContent = `Q${qIdx + 1}. ${q.q}`;
+  document.getElementById('quizFeedback').textContent = '';
+  document.getElementById('quizFeedback').className = 'quiz-feedback';
+  document.getElementById('btnNext').disabled = true;
+  document.getElementById('quizProgress').textContent = `${qIdx + 1} / ${quizzes.length}`;
+  const optEl = document.getElementById('quizOptions');
+  optEl.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-btn'; btn.textContent = opt;
+    btn.addEventListener('click', () => {
+      if (answered) return; answered = true;
+      const fb = document.getElementById('quizFeedback');
+      if (i === q.answer) { btn.classList.add('correct'); fb.textContent = '🎉 ' + q.exp; fb.className = 'quiz-feedback'; }
+      else { btn.classList.add('wrong'); optEl.querySelectorAll('.quiz-btn')[q.answer].classList.add('correct'); fb.textContent = '😅 ' + q.exp; fb.className = 'quiz-feedback wrong'; }
+      optEl.querySelectorAll('.quiz-btn').forEach(b => b.disabled = true);
+      document.getElementById('btnNext').disabled = (qIdx >= quizzes.length - 1);
+    });
+    optEl.appendChild(btn);
+  });
+}
+document.getElementById('btnNext').addEventListener('click', () => { if (qIdx < quizzes.length - 1) { qIdx++; renderQuiz(); } });
+renderQuiz();
+
+/* ═══════════════════════════════
+   용어 표
+═══════════════════════════════ */
+const terms = [
+  { term:'장단', meaning:'국악의 리듬 패턴. 박(拍)과 빠르기의 조합', ex:'진양조, 중모리, 자진모리' },
+  { term:'정간보', meaning:'우리나라 전통 악보. 칸(정간) 안에 음표를 표기', ex:'세종대왕이 만들었어요' },
+  { term:'시김새', meaning:'국악에서 꾸밈음이나 독특한 표현 방식', ex:'떨기, 밀기, 굴리기' },
+  { term:'청(淸)', meaning:'대금의 취구 아래 붙이는 갈대 속껍질', ex:'대금 특유의 음색을 만들어요' },
+  { term:'풍물놀이', meaning:'꽹과리·장구·북·징 등으로 함께 연주하는 민속 음악', ex:'운동회, 마을 축제' },
+  { term:'산조(散調)', meaning:'혼자 연주하는 기악 독주 음악 형식', ex:'가야금산조, 해금산조' },
+];
+const tbody = document.getElementById('termsBody');
+terms.forEach(t => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td class="term-kor">${t.term}</td><td>${t.meaning}</td><td style="color:var(--muted);font-size:0.82rem">${t.ex}</td>`;
+  tbody.appendChild(tr);
+});
+</script>
+</body>
+</html>
